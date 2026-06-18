@@ -1,0 +1,64 @@
+/**
+ * 构建期数据库迁移脚本。
+ *
+ * 在 `next build` 之前（prebuild 钩子）执行，使用幂等的
+ * `CREATE TABLE IF NOT EXISTS` 完成建表，可重复运行而不会破坏已有数据。
+ *
+ * 当未配置 POSTGRES_URL（例如本地无数据库时）会直接跳过，
+ * 以保证构建本身不会因为缺少数据库而失败。
+ */
+async function migrate() {
+  if (!process.env.POSTGRES_URL) {
+    console.warn(
+      "[migrate] 未检测到 POSTGRES_URL，跳过数据库迁移。" +
+        "（在 Vercel 上连接 Postgres 后会自动注入该变量）"
+    );
+    return;
+  }
+
+  console.log("[migrate] 开始执行数据库迁移……");
+
+  // 仅在确实需要连接数据库时才加载依赖，避免无数据库环境下因缺少依赖而报错。
+  const { sql } = await import("@vercel/postgres");
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS customers (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(255) NOT NULL,
+      company VARCHAR(255),
+      email VARCHAR(255),
+      phone VARCHAR(64),
+      status VARCHAR(32) NOT NULL DEFAULT 'lead',
+      actual_needs TEXT,
+      product_url TEXT,
+      notes TEXT,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS monthly_finance (
+      id SERIAL PRIMARY KEY,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      month VARCHAR(7) NOT NULL,
+      revenue NUMERIC(14, 2) NOT NULL DEFAULT 0,
+      cost NUMERIC(14, 2) NOT NULL DEFAULT 0,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+  `;
+
+  await sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS customer_month_idx
+      ON monthly_finance (customer_id, month);
+  `;
+
+  console.log("[migrate] 数据库迁移完成。");
+}
+
+migrate()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error("[migrate] 数据库迁移失败：", err);
+    process.exit(1);
+  });
