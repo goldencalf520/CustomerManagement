@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useFormStatus } from "react-dom";
 import type { CustomerDetail } from "@/lib/data";
 
 type Props = {
@@ -6,6 +9,23 @@ type Props = {
   customer?: CustomerDetail;
   submitLabel?: string;
 };
+
+/**
+ * 提交按钮子组件，利用 useFormStatus 捕获父表单的 pending 状态，
+ * 在请求过程中禁用按钮并展示加载文案，防止重复提交。
+ */
+function SubmitButton({ label }: { label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {pending ? "正在保存..." : label}
+    </button>
+  );
+}
 
 /**
  * 客户信息表单，复用于新建与编辑。
@@ -135,9 +155,7 @@ export default function CustomerForm({
       </section>
 
       <div className="flex items-center gap-3">
-        <button type="submit" className="btn-primary">
-          {submitLabel}
-        </button>
+        <SubmitButton label={submitLabel} />
         <Link
           href={customer ? `/customers/${customer.id}` : "/customers"}
           className="btn-secondary"

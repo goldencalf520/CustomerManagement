@@ -1,3 +1,6 @@
+"use client";
+
+import { useTransition, useState, useRef } from "react";
 import { upsertMonthlyFinance, deleteMonthlyFinance } from "@/lib/actions";
 import { formatCurrency, formatMonth } from "@/lib/utils";
 import type { MonthlyPoint } from "@/lib/data";
@@ -10,15 +13,50 @@ type Props = {
 
 /**
  * 月度收支管理：添加 / 更新某月数据，并以表格列出已有记录。
+ * 转换为客户端组件，加入防重复点击及提交成功的输入框复位功能。
  */
 export default function MonthlyFinancePanel({ customerId, finance }: Props) {
-  const upsert = upsertMonthlyFinance.bind(null, customerId);
+  const [isPending, startTransition] = useTransition();
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
   const defaultMonth = new Date().toISOString().slice(0, 7);
+
+  const handleSubmit = (formData: FormData) => {
+    setErrorMsg(null);
+    const month = formData.get("month")?.toString().trim();
+    if (!month || !/^\d{4}-\d{2}$/.test(month)) {
+      setErrorMsg("月份格式应为 YYYY-MM");
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        await upsertMonthlyFinance(customerId, formData);
+        // 提交成功后复位收入和成本输入框
+        if (formRef.current) {
+          const revenueInput = formRef.current.querySelector("#revenue") as HTMLInputElement;
+          const costInput = formRef.current.querySelector("#cost") as HTMLInputElement;
+          if (revenueInput) revenueInput.value = "0";
+          if (costInput) costInput.value = "0";
+        }
+      } catch (err: any) {
+        setErrorMsg(err.message || "保存失败，请稍后重试");
+      }
+    });
+  };
 
   return (
     <div className="space-y-4">
+      {errorMsg && (
+        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+          ⚠️ {errorMsg}
+        </div>
+      )}
+
       <form
-        action={upsert}
+        ref={formRef}
+        action={handleSubmit}
         className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]"
       >
         <div>
@@ -62,8 +100,12 @@ export default function MonthlyFinancePanel({ customerId, finance }: Props) {
             className="input"
           />
         </div>
-        <button type="submit" className="btn-primary">
-          保存月份
+        <button
+          type="submit"
+          disabled={isPending}
+          className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isPending ? "正在保存..." : "保存月份"}
         </button>
       </form>
 
