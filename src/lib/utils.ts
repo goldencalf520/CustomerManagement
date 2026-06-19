@@ -13,6 +13,13 @@ export function formatMonth(month: string): string {
   return `${y}年${Number(m)}月`;
 }
 
+export function formatDate(dateStr: string): string {
+  // 2026-06-18 -> 2026年6月18日
+  const [y, m, d] = dateStr.split("-");
+  if (!y || !m || !d) return dateStr;
+  return `${y}年${Number(m)}月${Number(d)}日`;
+}
+
 export const STATUS_LABELS: Record<string, string> = {
   lead: "潜在客户",
   active: "合作中",

@@ -11,21 +11,21 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
-import { formatCurrency, formatMonth } from "@/lib/utils";
+import { formatCurrency, formatDate } from "@/lib/utils";
 import type { MonthlyPoint } from "@/lib/data";
 
 export default function FinanceChart({ data }: { data: MonthlyPoint[] }) {
   if (!data.length) {
     return (
       <div className="flex h-64 items-center justify-center text-sm text-gray-400">
-        暂无月度财务数据，请在下方添加。
+        暂无财务数据，请在下方添加。
       </div>
     );
   }
 
   const chartData = data.map((d) => ({
     ...d,
-    monthLabel: formatMonth(d.month),
+    dateLabel: formatDate(d.date),
   }));
 
   return (
@@ -36,7 +36,7 @@ export default function FinanceChart({ data }: { data: MonthlyPoint[] }) {
           margin={{ top: 16, right: 16, left: 8, bottom: 8 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
-          <XAxis dataKey="monthLabel" tick={{ fontSize: 12 }} />
+          <XAxis dataKey="dateLabel" tick={{ fontSize: 12 }} />
           <YAxis
             tick={{ fontSize: 12 }}
             tickFormatter={(v) => `${v / 1000}k`}

@@ -2,7 +2,7 @@
 
 import { useTransition, useState, useRef } from "react";
 import { upsertMonthlyFinance, deleteMonthlyFinance } from "@/lib/actions";
-import { formatCurrency, formatMonth } from "@/lib/utils";
+import { formatCurrency, formatDate } from "@/lib/utils";
 import type { MonthlyPoint } from "@/lib/data";
 import ConfirmButton from "./ConfirmButton";
 
@@ -12,7 +12,7 @@ type Props = {
 };
 
 /**
- * 月度收支管理：添加 / 更新某月数据，并以表格列出已有记录。
+ * 收支管理：添加 / 更新某天数据，并以表格列出已有记录。
  * 转换为客户端组件，加入防重复点击及提交成功的输入框复位功能。
  */
 export default function MonthlyFinancePanel({ customerId, finance }: Props) {
@@ -20,13 +20,13 @@ export default function MonthlyFinancePanel({ customerId, finance }: Props) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const defaultMonth = new Date().toISOString().slice(0, 7);
+  const defaultDate = new Date().toISOString().slice(0, 10);
 
   const handleSubmit = (formData: FormData) => {
     setErrorMsg(null);
-    const month = formData.get("month")?.toString().trim();
-    if (!month || !/^\d{4}-\d{2}$/.test(month)) {
-      setErrorMsg("月份格式应为 YYYY-MM");
+    const date = formData.get("date")?.toString().trim();
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      setErrorMsg("日期格式应为 YYYY-MM-DD");
       return;
     }
 
@@ -60,15 +60,15 @@ export default function MonthlyFinancePanel({ customerId, finance }: Props) {
         className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]"
       >
         <div>
-          <label className="label" htmlFor="month">
-            月份
+          <label className="label" htmlFor="date">
+            日期
           </label>
           <input
-            id="month"
-            name="month"
-            type="month"
+            id="date"
+            name="date"
+            type="date"
             required
-            defaultValue={defaultMonth}
+            defaultValue={defaultDate}
             className="input"
           />
         </div>
@@ -105,7 +105,7 @@ export default function MonthlyFinancePanel({ customerId, finance }: Props) {
           disabled={isPending}
           className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isPending ? "正在保存..." : "保存月份"}
+          {isPending ? "正在保存..." : "保存日期"}
         </button>
       </form>
 
@@ -114,7 +114,7 @@ export default function MonthlyFinancePanel({ customerId, finance }: Props) {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 text-left text-gray-500">
-                <th className="py-2 font-medium">月份</th>
+                <th className="py-2 font-medium">日期</th>
                 <th className="py-2 font-medium">收入</th>
                 <th className="py-2 font-medium">成本</th>
                 <th className="py-2 font-medium">利润</th>
@@ -125,8 +125,8 @@ export default function MonthlyFinancePanel({ customerId, finance }: Props) {
               {finance.map((f) => {
                 const del = deleteMonthlyFinance.bind(null, customerId, f.id);
                 return (
-                  <tr key={f.month} className="border-b border-gray-100">
-                    <td className="py-2">{formatMonth(f.month)}</td>
+                  <tr key={f.date} className="border-b border-gray-100">
+                    <td className="py-2">{formatDate(f.date)}</td>
                     <td className="py-2 text-brand">
                       {formatCurrency(f.revenue)}
                     </td>
@@ -143,7 +143,7 @@ export default function MonthlyFinancePanel({ customerId, finance }: Props) {
                     <td className="py-2 text-right">
                       <ConfirmButton
                         action={del}
-                        confirmText={`确定删除 ${formatMonth(f.month)} 的记录吗？`}
+                        confirmText={`确定删除 ${formatDate(f.date)} 的记录吗？`}
                         className="text-xs text-red-500 hover:underline"
                       >
                         删除
@@ -156,7 +156,7 @@ export default function MonthlyFinancePanel({ customerId, finance }: Props) {
           </table>
         </div>
       ) : (
-        <p className="text-sm text-gray-400">还没有月度记录。</p>
+        <p className="text-sm text-gray-400">还没有收支记录。</p>
       )}
     </div>
   );

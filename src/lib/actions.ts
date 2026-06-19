@@ -139,18 +139,18 @@ export async function upsertMonthlyFinance(
   customerId: number,
   formData: FormData
 ) {
-  const month = str(formData.get("month"));
-  if (!/^\d{4}-\d{2}$/.test(month)) {
-    throw new Error("月份格式应为 YYYY-MM");
+  const date = str(formData.get("date"));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error("日期格式应为 YYYY-MM-DD");
   }
   const revenue = str(formData.get("revenue")) || "0";
   const cost = str(formData.get("cost")) || "0";
 
   await db
     .insert(monthlyFinance)
-    .values({ customerId, month, revenue, cost })
+    .values({ customerId, date, revenue, cost })
     .onConflictDoUpdate({
-      target: [monthlyFinance.customerId, monthlyFinance.month],
+      target: [monthlyFinance.customerId, monthlyFinance.date],
       set: { revenue, cost },
     });
 

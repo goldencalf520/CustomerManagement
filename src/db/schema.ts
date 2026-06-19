@@ -49,8 +49,8 @@ export const monthlyFinance = pgTable(
     customerId: integer("customer_id")
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
-    // 月份，格式 YYYY-MM，例如 2026-06
-    month: varchar("month", { length: 7 }).notNull(),
+    // 日期，格式 YYYY-MM-DD，例如 2026-06-18
+    date: varchar("date", { length: 10 }).notNull(),
     // 收入
     revenue: numeric("revenue", { precision: 14, scale: 2 })
       .notNull()
@@ -60,10 +60,10 @@ export const monthlyFinance = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => ({
-    // 同一客户同一月份只允许一条记录
-    customerMonthIdx: uniqueIndex("customer_month_idx").on(
+    // 同一客户同一日期只允许一条记录
+    customerDateIdx: uniqueIndex("customer_date_idx").on(
       table.customerId,
-      table.month
+      table.date
     ),
   })
 );

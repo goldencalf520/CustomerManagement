@@ -49,11 +49,31 @@ async function migrate() {
       ADD COLUMN IF NOT EXISTS source_channel VARCHAR(64);
   `;
 
+  // 兼容已存在的旧表：检查是否存在 monthly_finance 且包含 month 列，若是则重命名并扩容长度
+  try {
+    await sql`
+      DO $$
+      BEGIN
+        IF EXISTS (
+          SELECT 1 
+          FROM information_schema.columns 
+          WHERE table_name='monthly_finance' AND column_name='month'
+        ) THEN
+          DROP INDEX IF EXISTS customer_month_idx;
+          ALTER TABLE monthly_finance RENAME COLUMN month TO date;
+          ALTER TABLE monthly_finance ALTER COLUMN date TYPE VARCHAR(10);
+        END IF;
+      END $$;
+    `;
+  } catch (err) {
+    console.warn("[migrate] 字段迁移警告:", err);
+  }
+
   await sql`
     CREATE TABLE IF NOT EXISTS monthly_finance (
       id SERIAL PRIMARY KEY,
       customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
-      month VARCHAR(7) NOT NULL,
+      date VARCHAR(10) NOT NULL,
       revenue NUMERIC(14, 2) NOT NULL DEFAULT 0,
       cost NUMERIC(14, 2) NOT NULL DEFAULT 0,
       created_at TIMESTAMP NOT NULL DEFAULT NOW()
@@ -61,8 +81,8 @@ async function migrate() {
   `;
 
   await sql`
-    CREATE UNIQUE INDEX IF NOT EXISTS customer_month_idx
-      ON monthly_finance (customer_id, month);
+    CREATE UNIQUE INDEX IF NOT EXISTS customer_date_idx
+      ON monthly_finance (customer_id, date);
   `;
 
   console.log("[migrate] 数据库迁移完成。");

@@ -50,7 +50,7 @@ export type SourceChannelStat = {
 
 export type MonthlyPoint = {
   id: number;
-  month: string;
+  date: string;
   revenue: number;
   cost: number;
   profit: number;
@@ -145,7 +145,7 @@ export async function getCustomerById(
       .select()
       .from(monthlyFinance)
       .where(eq(monthlyFinance.customerId, id))
-      .orderBy(asc(monthlyFinance.month)),
+      .orderBy(asc(monthlyFinance.date)),
     // 该客户直接发展的下线客户。
     db
       .select({
@@ -181,7 +181,7 @@ export async function getCustomerById(
   const points: MonthlyPoint[] = financeResult.map((f) => {
     const revenue = toNum(f.revenue);
     const cost = toNum(f.cost);
-    return { id: f.id, month: f.month, revenue, cost, profit: revenue - cost };
+    return { id: f.id, date: f.date, revenue, cost, profit: revenue - cost };
   });
 
   const totalRevenue = points.reduce((s, p) => s + p.revenue, 0);

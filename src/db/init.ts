@@ -33,11 +33,31 @@ export async function createTables() {
       ADD COLUMN IF NOT EXISTS source_channel VARCHAR(64);
   `;
 
+  // 兼容已存在的旧表：检查是否存在 monthly_finance 且包含 month 列，若是则重命名并扩容长度
+  try {
+    await sql`
+      DO $$
+      BEGIN
+        IF EXISTS (
+          SELECT 1 
+          FROM information_schema.columns 
+          WHERE table_name='monthly_finance' AND column_name='month'
+        ) THEN
+          DROP INDEX IF EXISTS customer_month_idx;
+          ALTER TABLE monthly_finance RENAME COLUMN month TO date;
+          ALTER TABLE monthly_finance ALTER COLUMN date TYPE VARCHAR(10);
+        END IF;
+      END $$;
+    `;
+  } catch (err) {
+    console.warn("字段迁移警告:", err);
+  }
+
   await sql`
     CREATE TABLE IF NOT EXISTS monthly_finance (
       id SERIAL PRIMARY KEY,
       customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
-      month VARCHAR(7) NOT NULL,
+      date VARCHAR(10) NOT NULL,
       revenue NUMERIC(14, 2) NOT NULL DEFAULT 0,
       cost NUMERIC(14, 2) NOT NULL DEFAULT 0,
       created_at TIMESTAMP NOT NULL DEFAULT NOW()
@@ -45,8 +65,8 @@ export async function createTables() {
   `;
 
   await sql`
-    CREATE UNIQUE INDEX IF NOT EXISTS customer_month_idx
-      ON monthly_finance (customer_id, month);
+    CREATE UNIQUE INDEX IF NOT EXISTS customer_date_idx
+      ON monthly_finance (customer_id, date);
   `;
 }
 
@@ -72,12 +92,12 @@ export async function seedSampleData() {
       sourceChannel: "video",
       referrerIndex: null as number | null,
       finance: [
-        { month: "2026-01", revenue: 20000, cost: 8000 },
-        { month: "2026-02", revenue: 22000, cost: 8500 },
-        { month: "2026-03", revenue: 25000, cost: 9000 },
-        { month: "2026-04", revenue: 24000, cost: 9200 },
-        { month: "2026-05", revenue: 28000, cost: 9500 },
-        { month: "2026-06", revenue: 30000, cost: 10000 },
+        { date: "2026-01-15", revenue: 20000, cost: 8000 },
+        { date: "2026-02-15", revenue: 22000, cost: 8500 },
+        { date: "2026-03-15", revenue: 25000, cost: 9000 },
+        { date: "2026-04-15", revenue: 24000, cost: 9200 },
+        { date: "2026-05-15", revenue: 28000, cost: 9500 },
+        { date: "2026-06-15", revenue: 30000, cost: 10000 },
       ],
     },
     {
@@ -92,10 +112,10 @@ export async function seedSampleData() {
       sourceChannel: "referral",
       referrerIndex: 0,
       finance: [
-        { month: "2026-03", revenue: 15000, cost: 6000 },
-        { month: "2026-04", revenue: 18000, cost: 6500 },
-        { month: "2026-05", revenue: 21000, cost: 7000 },
-        { month: "2026-06", revenue: 23000, cost: 7200 },
+        { date: "2026-03-15", revenue: 15000, cost: 6000 },
+        { date: "2026-04-15", revenue: 18000, cost: 6500 },
+        { date: "2026-05-15", revenue: 21000, cost: 7000 },
+        { date: "2026-06-15", revenue: 23000, cost: 7200 },
       ],
     },
     {
@@ -104,7 +124,7 @@ export async function seedSampleData() {
       email: "wangqiang@startup.io",
       phone: "137-4444-5555",
       status: "lead",
-      actualNeeds: "处于需求沟通阶段，计划开发一款 SaaS 工具的落地页。",
+      actualNeeds: "处于需求沟通阶段，计划开发一款 SaaS 工具 of 落地页。",
       productUrl: "",
       // 由李娜（张伟的下线）继续转介绍，形成二级关系链。
       sourceChannel: "referral",
@@ -123,8 +143,8 @@ export async function seedSampleData() {
       sourceChannel: "in_person",
       referrerIndex: null,
       finance: [
-        { month: "2026-05", revenue: 12000, cost: 5000 },
-        { month: "2026-06", revenue: 16000, cost: 5600 },
+        { date: "2026-05-15", revenue: 12000, cost: 5000 },
+        { date: "2026-06-15", revenue: 16000, cost: 5600 },
       ],
     },
   ];
@@ -143,9 +163,9 @@ export async function seedSampleData() {
 
     for (const f of c.finance) {
       await sql`
-        INSERT INTO monthly_finance (customer_id, month, revenue, cost)
-        VALUES (${customerId}, ${f.month}, ${f.revenue}, ${f.cost})
-        ON CONFLICT (customer_id, month) DO NOTHING;
+        INSERT INTO monthly_finance (customer_id, date, revenue, cost)
+        VALUES (${customerId}, ${f.date}, ${f.revenue}, ${f.cost})
+        ON CONFLICT (customer_id, date) DO NOTHING;
       `;
     }
   }
