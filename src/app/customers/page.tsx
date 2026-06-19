@@ -62,6 +62,7 @@ export default async function CustomersPage() {
                 <th className="px-4 py-3 font-medium">成本</th>
                 <th className="px-4 py-3 font-medium">净利润</th>
                 <th className="px-4 py-3 font-medium">产品链接</th>
+                <th className="px-4 py-3 font-medium text-right">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -113,6 +114,14 @@ export default async function CustomersPage() {
                     ) : (
                       <span className="text-gray-300">—</span>
                     )}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <Link
+                      href={`/customers/${c.id}/edit`}
+                      className="text-brand hover:text-brand-dark hover:underline font-medium"
+                    >
+                      编辑
+                    </Link>
                   </td>
                 </tr>
               ))}
