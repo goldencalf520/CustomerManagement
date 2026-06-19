@@ -32,9 +32,21 @@ async function migrate() {
       actual_needs TEXT,
       product_url TEXT,
       notes TEXT,
+      referrer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+      source_channel VARCHAR(64),
       created_at TIMESTAMP NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMP NOT NULL DEFAULT NOW()
     );
+  `;
+
+  // 兼容已存在的旧表：补充客户关系链与来源渠道字段（幂等）。
+  await sql`
+    ALTER TABLE customers
+      ADD COLUMN IF NOT EXISTS referrer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL;
+  `;
+  await sql`
+    ALTER TABLE customers
+      ADD COLUMN IF NOT EXISTS source_channel VARCHAR(64);
   `;
 
   await sql`
