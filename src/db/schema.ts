@@ -26,6 +26,14 @@ export const customers = pgTable("customers", {
   // 产品成果链接（网站 / URL）
   productUrl: text("product_url"),
   notes: text("notes"),
+  // 客户关系链：该客户由哪位客户发展而来（推荐人 / 上线经销商）。
+  // 自引用外键，删除上线客户时置空，避免误删下线客户。
+  referrerId: integer("referrer_id").references((): any => customers.id, {
+    onDelete: "set null",
+  }),
+  // 客户来源渠道：标明客户通过何种渠道与我建立关联，
+  // 例如 video（视频推广）/ in_person（面对面沟通）/ referral（客户转介绍）等。
+  sourceChannel: varchar("source_channel", { length: 64 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCustomers } from "@/lib/data";
 import { formatCurrency } from "@/lib/utils";
 import StatusBadge from "@/components/StatusBadge";
+import SourceChannelBadge from "@/components/SourceChannelBadge";
 import SetupNotice from "@/components/SetupNotice";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,7 @@ export default async function CustomersPage() {
               <tr>
                 <th className="px-4 py-3 font-medium">客户</th>
                 <th className="px-4 py-3 font-medium">状态</th>
+                <th className="px-4 py-3 font-medium">来源渠道</th>
                 <th className="px-4 py-3 font-medium">收入</th>
                 <th className="px-4 py-3 font-medium">成本</th>
                 <th className="px-4 py-3 font-medium">净利润</th>
@@ -81,6 +83,9 @@ export default async function CustomersPage() {
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={c.status} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <SourceChannelBadge channel={c.sourceChannel} />
                   </td>
                   <td className="px-4 py-3 text-brand">
                     {formatCurrency(c.totalRevenue)}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCustomerById } from "@/lib/data";
+import { getCustomerById, getCustomerOptions } from "@/lib/data";
 import { updateCustomer } from "@/lib/actions";
 import CustomerForm from "@/components/CustomerForm";
 
@@ -14,7 +14,11 @@ export default async function EditCustomerPage({
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();
 
-  const customer = await getCustomerById(id);
+  const [customer, referrerOptions] = await Promise.all([
+    getCustomerById(id),
+    // 排除客户自身，避免把自己设为上线。
+    getCustomerOptions(id),
+  ]);
   if (!customer) notFound();
 
   const action = updateCustomer.bind(null, id);
@@ -30,7 +34,12 @@ export default async function EditCustomerPage({
         </Link>
         <h1 className="mt-2 text-2xl font-bold">编辑客户</h1>
       </div>
-      <CustomerForm action={action} customer={customer} submitLabel="保存修改" />
+      <CustomerForm
+        action={action}
+        customer={customer}
+        submitLabel="保存修改"
+        referrerOptions={referrerOptions}
+      />
     </div>
   );
 }
