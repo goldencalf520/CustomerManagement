@@ -4,6 +4,7 @@ import { getCustomerById } from "@/lib/data";
 import { deleteCustomer } from "@/lib/actions";
 import { formatCurrency } from "@/lib/utils";
 import StatusBadge from "@/components/StatusBadge";
+import SourceChannelBadge from "@/components/SourceChannelBadge";
 import FinanceChart from "@/components/FinanceChart";
 import MonthlyFinancePanel from "@/components/MonthlyFinancePanel";
 import ConfirmButton from "@/components/ConfirmButton";
@@ -33,9 +34,10 @@ export default async function CustomerDetailPage({
           >
             ← 返回客户列表
           </Link>
-          <div className="mt-2 flex items-center gap-3">
+          <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold">{customer.name}</h1>
             <StatusBadge status={customer.status} />
+            <SourceChannelBadge channel={customer.sourceChannel} />
           </div>
           {customer.company && (
             <p className="text-sm text-gray-500">{customer.company}</p>
@@ -122,6 +124,61 @@ export default async function CustomerDetailPage({
           <FinanceChart data={customer.finance} />
         </section>
       </div>
+
+      {/* 客户关系链 */}
+      <section className="card p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-base font-semibold">客户关系链</h2>
+          <Link
+            href="/relationships"
+            className="text-sm text-gray-500 hover:text-brand"
+          >
+            查看完整关系链图 →
+          </Link>
+        </div>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div>
+            <div className="label">由谁发展而来（上线 / 推荐人）</div>
+            {customer.referrer ? (
+              <Link
+                href={`/customers/${customer.referrer.id}`}
+                className="mt-1 inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm hover:border-brand hover:text-brand"
+              >
+                <span className="font-medium">{customer.referrer.name}</span>
+                {customer.referrer.company && (
+                  <span className="text-xs text-gray-400">
+                    {customer.referrer.company}
+                  </span>
+                )}
+              </Link>
+            ) : (
+              <p className="mt-1 text-sm text-gray-400">自主开发，无上线</p>
+            )}
+          </div>
+          <div>
+            <div className="label">
+              发展的下线客户（{customer.referrals.length}）
+            </div>
+            {customer.referrals.length > 0 ? (
+              <ul className="mt-1 space-y-2">
+                {customer.referrals.map((r) => (
+                  <li key={r.id}>
+                    <Link
+                      href={`/customers/${r.id}`}
+                      className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm hover:border-brand hover:text-brand"
+                    >
+                      <span className="font-medium">{r.name}</span>
+                      <StatusBadge status={r.status} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-sm text-gray-400">暂无下线客户</p>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* 月度收支管理 */}
       <section className="card p-6">

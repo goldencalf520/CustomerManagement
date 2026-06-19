@@ -28,6 +28,15 @@ export default function RootLayout({
                 <Link href="/customers" className="text-gray-600 hover:text-brand">
                   客户列表
                 </Link>
+                <Link
+                  href="/relationships"
+                  className="text-gray-600 hover:text-brand"
+                >
+                  关系链图
+                </Link>
+                <Link href="/sources" className="text-gray-600 hover:text-brand">
+                  来源分析
+                </Link>
                 <Link href="/customers/new" className="btn-primary">
                   + 新建客户
                 </Link>

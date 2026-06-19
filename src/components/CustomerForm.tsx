@@ -3,11 +3,16 @@
 import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import type { CustomerDetail } from "@/lib/data";
+import { SOURCE_CHANNELS, SOURCE_CHANNEL_LABELS } from "@/lib/utils";
+
+type ReferrerOption = { id: number; name: string; company: string | null };
 
 type Props = {
   action: (formData: FormData) => void;
   customer?: CustomerDetail;
   submitLabel?: string;
+  // 可作为「推荐人 / 上线」的客户候选列表。
+  referrerOptions?: ReferrerOption[];
 };
 
 /**
@@ -35,6 +40,7 @@ export default function CustomerForm({
   action,
   customer,
   submitLabel = "保存",
+  referrerOptions = [],
 }: Props) {
   return (
     <form action={action} className="space-y-6">
@@ -104,6 +110,52 @@ export default function CustomerForm({
               <option value="lead">潜在客户</option>
               <option value="active">合作中</option>
               <option value="inactive">已流失</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section className="card p-6">
+        <h2 className="mb-1 text-base font-semibold">关系链 & 来源渠道</h2>
+        <p className="mb-4 text-xs text-gray-500">
+          记录该客户由谁发展而来，以及通过什么渠道与你建立关联。
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="sourceChannel">
+              来源渠道
+            </label>
+            <select
+              id="sourceChannel"
+              name="sourceChannel"
+              defaultValue={customer?.sourceChannel ?? ""}
+              className="input"
+            >
+              <option value="">未标注</option>
+              {SOURCE_CHANNELS.map((ch) => (
+                <option key={ch} value={ch}>
+                  {SOURCE_CHANNEL_LABELS[ch]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="referrerId">
+              由谁发展而来（推荐人 / 上线）
+            </label>
+            <select
+              id="referrerId"
+              name="referrerId"
+              defaultValue={customer?.referrerId?.toString() ?? ""}
+              className="input"
+            >
+              <option value="">无（自主开发）</option>
+              {referrerOptions.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                  {o.company ? `（${o.company}）` : ""}
+                </option>
+              ))}
             </select>
           </div>
         </div>
