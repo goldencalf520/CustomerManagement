@@ -13,7 +13,7 @@
 7. **客户来源渠道分析** — 为客户标注来源渠道（视频推广、面对面沟通、客户转介绍、社交媒体等），并在 `/sources` 以饼图与明细表分析各渠道的获客数量与净利润。
 8. **Vercel 部署 + Neon 数据库** — 使用 Neon Postgres（`@neondatabase/serverless`）与 Neon 的 Vercel 集成。
 9. **数据管理** — `/data` 页面支持新建客户、JSON 导出与导入（客户 + 月度收支），导入会按新 ID 重建推荐人关系。
-10. **初始演示数据** — 首次 `/api/init` 会写入 10 位示例客户及其 2026 年 1–10 月收支记录。
+10. **初始演示数据** — 首次 `/api/init` 会写入 10 位示例客户及其 2026 年 1–10 月收支记录；客户列表为空时也可点击「载入演示数据」（`POST /api/data/demo`）。
 
 ## 技术栈
 
@@ -55,6 +55,7 @@ npm run dev
 - 导入：`POST /api/data/import`，请求体为本系统导出的 JSON，或直接的客户数组。
 - 导入为**追加模式**，不会删除已有数据；文件内的 `referrerId` 会映射到新插入客户的 ID，重建推荐关系。
 - 必填字段只有 `name`；`finance` 为 `{ date: "YYYY-MM-DD", revenue, cost }` 数组。
+- 载入演示数据：`POST /api/data/demo`，仅在客户表为空时写入，已有数据时返回 `seeded: false`。
 
 ## 数据模型
 

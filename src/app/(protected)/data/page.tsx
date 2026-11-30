@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getDataStats } from "@/lib/data";
 import DataTransferPanel from "@/components/DataTransferPanel";
+import DemoSeedButton from "@/components/DemoSeedButton";
 import SetupNotice from "@/components/SetupNotice";
 
 export const dynamic = "force-dynamic";
@@ -58,6 +59,19 @@ export default async function DataPage() {
           <Link href="/customers/new" className="btn-primary">
             + 新建客户
           </Link>
+        </div>
+      </section>
+
+      <section className="card p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-semibold">演示数据</h2>
+            <p className="mt-1 text-sm text-gray-500">
+              在客户表为空时写入 10 位示例客户及其 2026 年 1–10 月收支；
+              已有客户数据时会跳过，不会覆盖现有记录。
+            </p>
+          </div>
+          <DemoSeedButton />
         </div>
       </section>
 

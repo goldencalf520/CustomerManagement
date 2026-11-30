@@ -4,6 +4,7 @@ import { formatCurrency } from "@/lib/utils";
 import StatusBadge from "@/components/StatusBadge";
 import SourceChannelBadge from "@/components/SourceChannelBadge";
 import SetupNotice from "@/components/SetupNotice";
+import DemoSeedButton from "@/components/DemoSeedButton";
 
 export const dynamic = "force-dynamic";
 
@@ -46,9 +47,12 @@ export default async function CustomersPage() {
       {customers.length === 0 ? (
         <div className="card p-10 text-center">
           <p className="text-gray-500">还没有客户。</p>
-          <Link href="/customers/new" className="btn-primary mt-4">
-            创建第一位客户
-          </Link>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/customers/new" className="btn-primary">
+              创建第一位客户
+            </Link>
+            <DemoSeedButton />
+          </div>
         </div>
       ) : (
         <div className="card overflow-hidden">
