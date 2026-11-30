@@ -56,6 +56,21 @@ export type MonthlyPoint = {
   profit: number;
 };
 
+export type MonthlyTrendPoint = {
+  month: string;
+  revenue: number;
+  cost: number;
+  profit: number;
+};
+
+export type StatusStat = {
+  status: string;
+  count: number;
+  totalRevenue: number;
+  totalCost: number;
+  netProfit: number;
+};
+
 export type CustomerDetail = {
   id: number;
   name: string;
@@ -290,6 +305,61 @@ export async function getDataStats(): Promise<{
     customers: Number(customerCount?.count ?? 0),
     finance: Number(financeCount?.count ?? 0),
   };
+}
+
+/**
+ * 全客户按月的收入 / 成本 / 利润趋势，用于数据分析页。
+ */
+export async function getMonthlyFinanceTrend(): Promise<MonthlyTrendPoint[]> {
+  const rows = await db
+    .select({
+      month: sql<string>`left(${monthlyFinance.date}, 7)`,
+      revenue: sql<string>`coalesce(sum(${monthlyFinance.revenue}), 0)`,
+      cost: sql<string>`coalesce(sum(${monthlyFinance.cost}), 0)`,
+    })
+    .from(monthlyFinance)
+    .groupBy(sql`left(${monthlyFinance.date}, 7)`)
+    .orderBy(asc(sql`left(${monthlyFinance.date}, 7)`));
+
+  return rows.map((row) => {
+    const revenue = toNum(row.revenue);
+    const cost = toNum(row.cost);
+    return {
+      month: row.month,
+      revenue,
+      cost,
+      profit: revenue - cost,
+    };
+  });
+}
+
+/**
+ * 按客户状态聚合的客户数、收入、成本与净利润。
+ */
+export async function getStatusStats(): Promise<StatusStat[]> {
+  const rows = await db
+    .select({
+      status: customers.status,
+      count: sql<string>`count(distinct ${customers.id})`,
+      totalRevenue: sql<string>`coalesce(sum(${monthlyFinance.revenue}), 0)`,
+      totalCost: sql<string>`coalesce(sum(${monthlyFinance.cost}), 0)`,
+    })
+    .from(customers)
+    .leftJoin(monthlyFinance, eq(customers.id, monthlyFinance.customerId))
+    .groupBy(customers.status)
+    .orderBy(asc(customers.status));
+
+  return rows.map((row) => {
+    const revenue = toNum(row.totalRevenue);
+    const cost = toNum(row.totalCost);
+    return {
+      status: row.status,
+      count: parseInt(row.count, 10) || 0,
+      totalRevenue: revenue,
+      totalCost: cost,
+      netProfit: revenue - cost,
+    };
+  });
 }
 
 /**

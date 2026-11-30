@@ -1,8 +1,20 @@
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { loadEnvFile } from "node:process";
+
+// 本地执行时读取 Next.js 常用的环境变量文件；Vercel 构建环境已注入变量，不受影响。
+for (const file of [".env.local", ".env.development.local", ".env"]) {
+  if (existsSync(file)) {
+    loadEnvFile(file);
+  }
+}
+
 /**
  * 构建期数据库迁移脚本。
  *
- * 在 `next build` 之前（prebuild 钩子）执行，使用幂等的
- * `CREATE TABLE IF NOT EXISTS` 完成建表，可重复运行而不会破坏已有数据。
+ * 在 `next build` 之前（prebuild 钩子）执行：
+ * 1. 使用幂等的 `CREATE TABLE IF NOT EXISTS` 建表；
+ * 2. 客户表为空时自动写入演示数据（10 位客户 + 月度收支）。
  *
  * 当未配置 DATABASE_URL（例如本地无数据库时）会直接跳过，
  * 以保证构建本身不会因为缺少数据库而失败。
@@ -52,6 +64,10 @@ async function migrate() {
     ALTER TABLE customers
       ADD COLUMN IF NOT EXISTS source_channel VARCHAR(64);
   `;
+  await sql`
+    ALTER TABLE customers
+      ADD COLUMN IF NOT EXISTS notes TEXT;
+  `;
 
   // 兼容已存在的旧表：检查是否存在 monthly_finance 且包含 month 列，若是则重命名并扩容长度
   try {
@@ -88,6 +104,51 @@ async function migrate() {
     CREATE UNIQUE INDEX IF NOT EXISTS customer_date_idx
       ON monthly_finance (customer_id, date);
   `;
+
+  // 客户表为空时自动写入演示数据；已有数据时只做结构迁移，不覆盖业务数据。
+  const demoCustomers = JSON.parse(
+    await readFile(new URL("../src/lib/demo-data.json", import.meta.url), "utf8")
+  );
+  const countRows = await sql`SELECT COUNT(*)::int AS count FROM customers;`;
+  const existingCount = Number(countRows[0]?.count ?? 0);
+
+  if (existingCount > 0) {
+    console.log(`[migrate] 已有 ${existingCount} 位客户，跳过演示数据写入。`);
+  } else if (!Array.isArray(demoCustomers) || demoCustomers.length === 0) {
+    console.warn("[migrate] 演示数据为空，跳过写入。");
+  } else {
+    console.log(`[migrate] 客户表为空，写入 ${demoCustomers.length} 位演示客户……`);
+    const ids = [];
+
+    for (const customer of demoCustomers) {
+      const inserted = await sql`
+        INSERT INTO customers (name, company, email, phone, status, actual_needs, product_url, notes, source_channel)
+        VALUES (${customer.name}, ${customer.company}, ${customer.email}, ${customer.phone}, ${customer.status}, ${customer.actualNeeds}, ${customer.productUrl}, ${customer.notes}, ${customer.sourceChannel})
+        RETURNING id;
+      `;
+      const customerId = inserted[0].id;
+      ids.push(customerId);
+
+      for (const finance of customer.finance) {
+        await sql`
+          INSERT INTO monthly_finance (customer_id, date, revenue, cost)
+          VALUES (${customerId}, ${finance.date}, ${finance.revenue}, ${finance.cost})
+          ON CONFLICT (customer_id, date) DO NOTHING;
+        `;
+      }
+    }
+
+    for (let i = 0; i < demoCustomers.length; i += 1) {
+      const referrerIndex = demoCustomers[i].referrerIndex;
+      if (referrerIndex !== null && referrerIndex !== undefined && ids[referrerIndex]) {
+        await sql`
+          UPDATE customers SET referrer_id = ${ids[referrerIndex]} WHERE id = ${ids[i]};
+        `;
+      }
+    }
+
+    console.log("[migrate] 演示数据写入完成。");
+  }
 
   console.log("[migrate] 数据库迁移完成。");
 }
