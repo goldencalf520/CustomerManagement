@@ -273,6 +273,26 @@ export async function getRelationshipGraph(): Promise<RelationshipNode[]> {
 }
 
 /**
+ * 数据管理页使用的基础统计：客户数与财务记录数。
+ */
+export async function getDataStats(): Promise<{
+  customers: number;
+  finance: number;
+}> {
+  const [customerCount] = await db
+    .select({ count: sql<string>`count(*)` })
+    .from(customers);
+  const [financeCount] = await db
+    .select({ count: sql<string>`count(*)` })
+    .from(monthlyFinance);
+
+  return {
+    customers: Number(customerCount?.count ?? 0),
+    finance: Number(financeCount?.count ?? 0),
+  };
+}
+
+/**
  * 客户来源渠道分析：按渠道聚合客户数量与收入 / 成本 / 净利润。
  */
 export async function getSourceChannelStats(): Promise<SourceChannelStat[]> {

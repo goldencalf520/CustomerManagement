@@ -26,6 +26,9 @@ export default function ProtectedLayout({
             <Link href="/sources" className="text-gray-600 hover:text-brand">
               来源分析
             </Link>
+            <Link href="/data" className="text-gray-600 hover:text-brand">
+              数据管理
+            </Link>
             <Link href="/customers/new" className="btn-primary">
               + 新建客户
             </Link>
