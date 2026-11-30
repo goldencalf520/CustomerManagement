@@ -4,14 +4,17 @@
  * 在 `next build` 之前（prebuild 钩子）执行，使用幂等的
  * `CREATE TABLE IF NOT EXISTS` 完成建表，可重复运行而不会破坏已有数据。
  *
- * 当未配置 POSTGRES_URL（例如本地无数据库时）会直接跳过，
+ * 当未配置 DATABASE_URL（例如本地无数据库时）会直接跳过，
  * 以保证构建本身不会因为缺少数据库而失败。
  */
 async function migrate() {
-  if (!process.env.POSTGRES_URL) {
+  const connectionString =
+    process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
+
+  if (!connectionString) {
     console.warn(
-      "[migrate] 未检测到 POSTGRES_URL，跳过数据库迁移。" +
-        "（在 Vercel 上连接 Postgres 后会自动注入该变量）"
+      "[migrate] 未检测到 DATABASE_URL，跳过数据库迁移。" +
+        "（在 Vercel 上连接 Neon 数据库后会自动注入该变量）"
     );
     return;
   }
@@ -19,7 +22,8 @@ async function migrate() {
   console.log("[migrate] 开始执行数据库迁移……");
 
   // 仅在确实需要连接数据库时才加载依赖，避免无数据库环境下因缺少依赖而报错。
-  const { sql } = await import("@vercel/postgres");
+  const { neon } = await import("@neondatabase/serverless");
+  const sql = neon(connectionString);
 
   await sql`
     CREATE TABLE IF NOT EXISTS customers (

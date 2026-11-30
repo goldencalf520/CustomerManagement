@@ -1,4 +1,4 @@
-import { sql } from "@vercel/postgres";
+import { sql } from "@/db";
 
 /**
  * 创建数据表（若不存在）。
@@ -74,7 +74,7 @@ export async function createTables() {
  * 写入示例数据（仅当 customers 表为空时）。
  */
 export async function seedSampleData() {
-  const { rows } = await sql`SELECT COUNT(*)::int AS count FROM customers;`;
+  const rows = await sql`SELECT COUNT(*)::int AS count FROM customers;`;
   if (rows[0]?.count > 0) {
     return { seeded: false, reason: "已存在客户数据，跳过种子写入。" };
   }
@@ -158,7 +158,7 @@ export async function seedSampleData() {
       VALUES (${c.name}, ${c.company}, ${c.email}, ${c.phone}, ${c.status}, ${c.actualNeeds}, ${c.productUrl}, ${c.sourceChannel})
       RETURNING id;
     `;
-    const customerId = inserted.rows[0].id as number;
+    const customerId = inserted[0].id as number;
     ids.push(customerId);
 
     for (const f of c.finance) {
